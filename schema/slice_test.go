@@ -87,6 +87,42 @@ func TestSliceSchema(t *testing.T) {
 		}
 	})
 
+	t.Run("nested paths with struct items", func(t *testing.T) {
+		type Item struct {
+			Name string
+			Age  int
+		}
+		value := []any{
+			Item{Name: "A", Age: 25},
+			Item{Name: "Bob", Age: 15},
+		}
+		var target []Item
+		schema := Slice(Struct{
+			"Name": String().Min(3),
+			"Age":  Int().Min(18),
+		})
+		err := schema.Parse(value, &target)
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+
+		paths := map[string]bool{}
+		for _, issue := range err.Issues {
+			key := ""
+			for _, p := range issue.Path {
+				if key == "" {
+					key = p
+				} else {
+					key += "." + p
+				}
+			}
+			paths[key] = true
+		}
+		if !paths["0.Name"] || !paths["1.Age"] {
+			t.Fatalf("expected paths ['0.Name', '1.Age'], got %v", err.Issues)
+		}
+	})
+
 	t.Run("immutability", func(t *testing.T) {
 		base := Slice(Int())
 		modified := base.Min(2)

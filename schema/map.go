@@ -1,6 +1,9 @@
 package s
 
-import "reflect"
+import (
+	"fmt"
+	"reflect"
+)
 
 type MapSchema struct {
 	keySchema   ISchema
@@ -103,19 +106,5 @@ func (m MapSchema) Parse(value any, target any) *ParseError {
 }
 
 func anyToStr(v reflect.Value) string {
-	switch v.Kind() {
-	case reflect.String:
-		return v.String()
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return intToStr(int(v.Int()))
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return intToStr(int(v.Uint()))
-	case reflect.Bool:
-		if v.Bool() {
-			return "true"
-		}
-		return "false"
-	default:
-		return "?"
-	}
+	return fmt.Sprintf("%v", v.Interface())
 }

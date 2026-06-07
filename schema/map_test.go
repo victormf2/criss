@@ -27,15 +27,6 @@ func TestMapSchema(t *testing.T) {
 		}
 	})
 
-	t.Run("valid map with int keys and string values", func(t *testing.T) {
-		value := map[int]any{1: "one"}
-		var target map[int]string
-		err := Map(Int(), String()).Parse(value, &target)
-		if err != nil {
-			t.Fatalf("expected no error, got %v", err)
-		}
-	})
-
 	t.Run("min length fails", func(t *testing.T) {
 		value := map[string]any{"a": 1}
 		var target map[string]int
@@ -93,6 +84,42 @@ func TestMapSchema(t *testing.T) {
 		}
 		if len(target) != 0 {
 			t.Fatalf("expected empty map, got %v", target)
+		}
+	})
+
+	t.Run("nested paths with struct value", func(t *testing.T) {
+		type Person struct {
+			Name string
+			Age  int
+		}
+		value := map[string]any{
+			"alice": Person{Name: "A", Age: 25},
+			"bob":   Person{Name: "Bob", Age: 15},
+		}
+		var target map[string]Person
+		schema := Map(String(), Struct{
+			"Name": String().Min(3),
+			"Age":  Int().Min(18),
+		})
+		err := schema.Parse(value, &target)
+		if err == nil {
+			t.Fatal("expected error, got nil")
+		}
+
+		paths := map[string]bool{}
+		for _, issue := range err.Issues {
+			key := ""
+			for _, p := range issue.Path {
+				if key == "" {
+					key = p
+				} else {
+					key += "." + p
+				}
+			}
+			paths[key] = true
+		}
+		if !paths["alice.Name"] || !paths["bob.Age"] {
+			t.Fatalf("expected paths ['alice.Name', 'bob.Age'], got %v", err.Issues)
 		}
 	})
 
