@@ -37,7 +37,9 @@ func TestRegisterScoped(t *testing.T) {
 
 				container := NewContainer()
 				RegisterScoped[IService](container, tt.constructor)
-				service, err := Resolve[IService](CreateChildContainer(container))
+				childContainer := CreateChildContainer(container)
+				ctx := WithContainer(t.Context(), childContainer)
+				service, err := Resolve[IService](ctx)
 				require.NoError(t, err)
 
 				value := service.GetValue()
@@ -95,7 +97,8 @@ func TestRegisterScoped(t *testing.T) {
 					wg.Add(1)
 					go func() {
 						defer wg.Done()
-						instance, err := Resolve[IService](childContainer)
+						ctx := WithContainer(t.Context(), childContainer)
+						instance, err := Resolve[IService](ctx)
 						require.NoError(t, err, "resolve failed")
 
 						results <- instance
@@ -130,11 +133,14 @@ func TestRegisterScoped(t *testing.T) {
 		otherChild := CreateChildContainer(c)
 		grandChild := CreateChildContainer(child)
 
-		serviceChild, err := Resolve[IService](child)
+		ctxChild := WithContainer(t.Context(), child)
+		ctxOtherChild := WithContainer(t.Context(), otherChild)
+		ctxGrandChild := WithContainer(t.Context(), grandChild)
+		serviceChild, err := Resolve[IService](ctxChild)
 		require.NoError(t, err)
-		serviceOtherChild, err := Resolve[IService](otherChild)
+		serviceOtherChild, err := Resolve[IService](ctxOtherChild)
 		require.NoError(t, err)
-		serviceGrandChild, err := Resolve[IService](grandChild)
+		serviceGrandChild, err := Resolve[IService](ctxGrandChild)
 		require.NoError(t, err)
 
 		require.NotSame(t, serviceChild, serviceOtherChild)
@@ -150,7 +156,9 @@ func TestRegisterScoped(t *testing.T) {
 		RegisterScoped[IService](c, NewService)
 		RegisterScoped[IService](c, NewOtherService)
 
-		service, err := Resolve[IService](CreateChildContainer(c))
+		childContainer := CreateChildContainer(c)
+		ctx := WithContainer(t.Context(), childContainer)
+		service, err := Resolve[IService](ctx)
 		require.NoError(t, err)
 
 		value := service.GetValue()
@@ -229,7 +237,9 @@ func TestRegisterScoped(t *testing.T) {
 		c := NewContainer()
 		RegisterScoped[IService](c, NewServiceError)
 
-		_, err := Resolve[IService](CreateChildContainer(c))
+		childContainer := CreateChildContainer(c)
+		ctx := WithContainer(t.Context(), childContainer)
+		_, err := Resolve[IService](ctx)
 
 		require.ErrorIs(t, err, customError)
 	})
@@ -241,7 +251,9 @@ func TestRegisterScoped(t *testing.T) {
 		RegisterScoped[IServiceThree](c, NewServiceThree)
 		RegisterScoped[IServiceFive](c, NewServiceFive)
 
-		service, err := Resolve[IServiceFive](CreateChildContainer(c))
+		childContainer := CreateChildContainer(c)
+		ctx := WithContainer(t.Context(), childContainer)
+		service, err := Resolve[IServiceFive](ctx)
 
 		require.NoError(t, err)
 		require.Equal(t, 5, service.GetValueFive())
@@ -257,7 +269,9 @@ func TestRegisterScoped(t *testing.T) {
 			RegisterScoped[IService](c, NewService)
 			RegisterScoped[IService](c, NewServiceUnsafe)
 			RegisterScoped[IService](c, NewOtherService)
-			services, err := ResolveAll[IService](CreateChildContainer(c))
+			childContainer := CreateChildContainer(c)
+			ctx := WithContainer(t.Context(), childContainer)
+			services, err := ResolveAll[IService](ctx)
 			require.NoError(t, err)
 
 			value := 0
@@ -307,7 +321,8 @@ func TestRegisterScoped(t *testing.T) {
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
-					instance, err := ResolveAll[IService](childContainer)
+					ctx := WithContainer(t.Context(), childContainer)
+					instance, err := ResolveAll[IService](ctx)
 					require.NoError(t, err, "resolve failed")
 
 					results <- instance
@@ -342,7 +357,9 @@ func TestRegisterScoped(t *testing.T) {
 			RegisterScoped[IService](c, NewOtherService)
 			RegisterScoped[MultiServiceInjection](c, NewMultiServiceInjection)
 
-			multiService, err := Resolve[MultiServiceInjection](CreateChildContainer(c))
+			childContainer := CreateChildContainer(c)
+			ctx := WithContainer(t.Context(), childContainer)
+			multiService, err := Resolve[MultiServiceInjection](ctx)
 			require.NoError(t, err)
 
 			values := multiService.GetMultiValue()
@@ -356,7 +373,9 @@ func TestRegisterScoped(t *testing.T) {
 			RegisterScoped[IService](c, NewService)
 			RegisterScoped[IService](c, NewServiceError)
 
-			_, err := ResolveAll[IService](CreateChildContainer(c))
+			childContainer := CreateChildContainer(c)
+			ctx := WithContainer(t.Context(), childContainer)
+			_, err := ResolveAll[IService](ctx)
 
 			require.ErrorIs(t, err, customError)
 		})
@@ -369,7 +388,9 @@ func TestRegisterScoped(t *testing.T) {
 		RegisterScoped[IService](c, NewSeeminglyHarmlessService)
 		RegisterScoped[CircularDependency](c, NewCircularDependency)
 
-		_, err := Resolve[IService](CreateChildContainer(c))
+		childContainer := CreateChildContainer(c)
+		ctx := WithContainer(t.Context(), childContainer)
+		_, err := Resolve[IService](ctx)
 		require.EqualError(t, err, "circular dependency detected: di.IService -> di.CircularDependency -> di.IService")
 	})
 
@@ -379,29 +400,33 @@ func TestRegisterScoped(t *testing.T) {
 		c := NewContainer()
 		RegisterScoped[IService](c, NewService)
 
-		_, err := Resolve[IService](c)
+		ctx := WithContainer(t.Context(), c)
+		_, err := Resolve[IService](ctx)
 
 		require.EqualError(t, err, "cannot resolve Scoped dependencies from the root Container: di.IService")
 	})
 
-	t.Run("child container registrations take precedence", func(t *testing.T) {
-		t.Parallel()
+		t.Run("child container registrations take precedence", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
-		RegisterTransient[IService](c, NewService)
+			c := NewContainer()
+			RegisterTransient[IService](c, NewService)
 
-		childContainer := CreateChildContainer(c)
-		RegisterScoped[IService](childContainer, NewOtherService)
+			childContainer := CreateChildContainer(c)
+			RegisterScoped[IService](childContainer, NewOtherService)
 
-		grandChildContainer := CreateChildContainer(childContainer)
-		RegisterScoped[IService](grandChildContainer, NewService)
+			grandChildContainer := CreateChildContainer(childContainer)
+			RegisterScoped[IService](grandChildContainer, NewService)
 
-		serviceRoot, err := Resolve[IService](c)
-		require.NoError(t, err)
-		serviceChild, err := Resolve[IService](childContainer)
-		require.NoError(t, err)
-		serviceGrandChild, err := Resolve[IService](grandChildContainer)
-		require.NoError(t, err)
+			ctxRoot := WithContainer(t.Context(), c)
+			ctxChild := WithContainer(t.Context(), childContainer)
+			ctxGrandChild := WithContainer(t.Context(), grandChildContainer)
+			serviceRoot, err := Resolve[IService](ctxRoot)
+			require.NoError(t, err)
+			serviceChild, err := Resolve[IService](ctxChild)
+			require.NoError(t, err)
+			serviceGrandChild, err := Resolve[IService](ctxGrandChild)
+			require.NoError(t, err)
 
 		require.Equal(t, 12, serviceRoot.GetValue())
 		require.Equal(t, 13, serviceChild.GetValue())

@@ -16,7 +16,8 @@ func TestValueDependency(t *testing.T) {
 		injectedValue := NewService()
 		RegisterValue(c, injectedValue)
 
-		value, err := Resolve[IService](c)
+		ctx := WithContainer(t.Context(), c)
+		value, err := Resolve[IService](ctx)
 		require.NoError(t, err)
 
 		require.Same(t, injectedValue, value)
@@ -32,7 +33,8 @@ func TestValueDependency(t *testing.T) {
 		c := CreateChildContainer(cRoot)
 		RegisterValue(c, injectedValue)
 
-		value, err := Resolve[IService](c)
+		ctx := WithContainer(t.Context(), c)
+		value, err := Resolve[IService](ctx)
 		require.NoError(t, err)
 
 		require.Same(t, injectedValue, value)

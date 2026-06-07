@@ -15,10 +15,11 @@ func TestInjectionTokens(t *testing.T) {
 		RegisterSingleton[TokenOne](c, NewTokenOne)
 		RegisterSingleton[TokenTwo](c, NewTokenTwo)
 
-		serviceOne, err := Resolve[TokenOne](c)
+		ctx := WithContainer(t.Context(), c)
+		serviceOne, err := Resolve[TokenOne](ctx)
 		require.NoError(t, err)
 
-		serviceTwo, err := Resolve[TokenTwo](c)
+		serviceTwo, err := Resolve[TokenTwo](ctx)
 		require.NoError(t, err)
 
 		require.Equal(t, 1, serviceOne.GetValue())

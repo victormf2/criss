@@ -38,7 +38,8 @@ func TestCreateUser(t *testing.T) {
 			return nil
 		})
 
-		handler, err := di.Resolve[*handlers.CreateUserHandler](c)
+		ctx := di.WithContainer(t.Context(), c)
+		handler, err := di.Resolve[*handlers.CreateUserHandler](ctx)
 		require.NoError(t, err)
 
 		input := &handlers.CreateUserInput{

@@ -88,7 +88,8 @@ func TestCombineScopes(t *testing.T) {
 			RegisterTransient[Injecting](c, NewInjecting)
 			RegisterTransient[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](c)
+			ctx := WithContainer(t.Context(), c)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 		t.Run("can inject Scoped into Transient", func(t *testing.T) {
@@ -98,7 +99,9 @@ func TestCombineScopes(t *testing.T) {
 			RegisterScoped[Injecting](c, NewInjecting)
 			RegisterTransient[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](CreateChildContainer(c))
+			childContainer := CreateChildContainer(c)
+			ctx := WithContainer(t.Context(), childContainer)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 		t.Run("can inject Singleton into Transient", func(t *testing.T) {
@@ -108,7 +111,8 @@ func TestCombineScopes(t *testing.T) {
 			RegisterSingleton[Injecting](c, NewInjecting)
 			RegisterTransient[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](c)
+			ctx := WithContainer(t.Context(), c)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 
@@ -119,7 +123,9 @@ func TestCombineScopes(t *testing.T) {
 			RegisterTransient[Injecting](c, NewInjecting)
 			RegisterScoped[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](CreateChildContainer(c))
+			childContainer := CreateChildContainer(c)
+			ctx := WithContainer(t.Context(), childContainer)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 		t.Run("can inject Scoped into Scoped", func(t *testing.T) {
@@ -129,7 +135,9 @@ func TestCombineScopes(t *testing.T) {
 			RegisterScoped[Injecting](c, NewInjecting)
 			RegisterScoped[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](CreateChildContainer(c))
+			childContainer := CreateChildContainer(c)
+			ctx := WithContainer(t.Context(), childContainer)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 		t.Run("can inject Singleton into Scoped", func(t *testing.T) {
@@ -139,7 +147,9 @@ func TestCombineScopes(t *testing.T) {
 			RegisterSingleton[Injecting](c, NewInjecting)
 			RegisterScoped[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](CreateChildContainer(c))
+			childContainer := CreateChildContainer(c)
+			ctx := WithContainer(t.Context(), childContainer)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 
@@ -150,7 +160,8 @@ func TestCombineScopes(t *testing.T) {
 			RegisterTransient[Injecting](c, NewInjecting)
 			RegisterSingleton[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](c)
+			ctx := WithContainer(t.Context(), c)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 		t.Run("should not inject Scoped into Singleton", func(t *testing.T) {
@@ -160,7 +171,8 @@ func TestCombineScopes(t *testing.T) {
 			RegisterScoped[Injecting](c, NewInjecting)
 			RegisterSingleton[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](c)
+			ctx := WithContainer(t.Context(), c)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.Error(t, err)
 		})
 		t.Run("should not inject Scoped into Singleton indirectly", func(t *testing.T) {
@@ -172,8 +184,8 @@ func TestCombineScopes(t *testing.T) {
 			RegisterSingleton[ReceivingReceivingInjection](c, NewReceivingReceivingInjection)
 
 			childContainer := CreateChildContainer(c)
-
-			_, err := Resolve[ReceivingReceivingInjection](childContainer)
+			ctx := WithContainer(t.Context(), childContainer)
+			_, err := Resolve[ReceivingReceivingInjection](ctx)
 			require.Error(t, err)
 		})
 		t.Run("can inject Singleton into Singleton", func(t *testing.T) {
@@ -183,7 +195,8 @@ func TestCombineScopes(t *testing.T) {
 			RegisterSingleton[Injecting](c, NewInjecting)
 			RegisterSingleton[ReceivingInjection](c, NewReceivingInjection)
 
-			_, err := Resolve[ReceivingInjection](c)
+			ctx := WithContainer(t.Context(), c)
+			_, err := Resolve[ReceivingInjection](ctx)
 			require.NoError(t, err)
 		})
 	})
@@ -198,37 +211,39 @@ func TestCombineScopes(t *testing.T) {
 		c2 := CreateChildContainer(c1)
 		c3 := CreateChildContainer(c2)
 
-		_, err := Resolve[IService](c3)
+		ctx := WithContainer(t.Context(), c3)
+		_, err := Resolve[IService](ctx)
 		require.NoError(t, err)
 	})
 
-	t.Run("simulate real application services", func(t *testing.T) {
-		t.Parallel()
+		t.Run("simulate real application services", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
+			c := NewContainer()
 
-		RegisterSingleton[ISomeSingletonExternalService](c, NewSomeSingletonExternalService)
-		RegisterTransient[IDate](c, NewMarsDate)
-		RegisterScoped[RequestContext](c, NewRequestContext)
-		RegisterScoped[RequestHandler](c, NewRequestHandler)
+			RegisterSingleton[ISomeSingletonExternalService](c, NewSomeSingletonExternalService)
+			RegisterTransient[IDate](c, NewMarsDate)
+			RegisterScoped[RequestContext](c, NewRequestContext)
+			RegisterScoped[RequestHandler](c, NewRequestHandler)
 
-		singleton0, err := Resolve[ISomeSingletonExternalService](c)
-		require.NoError(t, err)
+			ctx := WithContainer(t.Context(), c)
+			singleton0, err := Resolve[ISomeSingletonExternalService](ctx)
+			require.NoError(t, err)
 
-		transient0, err := Resolve[IDate](c)
-		require.NoError(t, err)
+			transient0, err := Resolve[IDate](ctx)
+			require.NoError(t, err)
 
-		child0 := CreateChildContainer(c)
+			child0 := CreateChildContainer(c)
+			ctxChild0 := WithContainer(t.Context(), child0)
+			handler0, err := Resolve[RequestHandler](ctxChild0)
+			require.NoError(t, err)
+			handler1, err := Resolve[RequestHandler](ctxChild0)
+			require.NoError(t, err)
 
-		handler0, err := Resolve[RequestHandler](child0)
-		require.NoError(t, err)
-		handler1, err := Resolve[RequestHandler](child0)
-		require.NoError(t, err)
-
-		child1 := CreateChildContainer(c)
-
-		handler2, err := Resolve[RequestHandler](child1)
-		require.NoError(t, err)
+			child1 := CreateChildContainer(c)
+			ctxChild1 := WithContainer(t.Context(), child1)
+			handler2, err := Resolve[RequestHandler](ctxChild1)
+			require.NoError(t, err)
 
 		singleton1 := handler0.service
 		singleton2 := handler1.service

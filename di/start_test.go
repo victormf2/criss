@@ -127,7 +127,8 @@ func TestStart(t *testing.T) {
 
 		time.Sleep(10 * time.Millisecond)
 
-		service, err := Resolve[IStartable](c)
+		ctx := WithContainer(t.Context(), c)
+		service, err := Resolve[IStartable](ctx)
 		require.NoError(t, err)
 
 		require.False(t, called[0])
@@ -151,7 +152,8 @@ func TestStart(t *testing.T) {
 
 		time.Sleep(10 * time.Millisecond)
 
-		allServices, err := ResolveAll[IStartable](c)
+		ctx := WithContainer(t.Context(), c)
+		allServices, err := ResolveAll[IStartable](ctx)
 		require.NoError(t, err)
 
 		for i, service := range allServices {
@@ -185,7 +187,8 @@ func TestStart(t *testing.T) {
 
 		time.Sleep(10 * time.Millisecond)
 
-		service, err := ResolveWithKey[IStartable](c, "service")
+		ctx := WithContainer(t.Context(), c)
+		service, err := ResolveWithKey[IStartable](ctx, "service")
 		require.NoError(t, err)
 
 		require.False(t, called[0])
@@ -209,7 +212,8 @@ func TestStart(t *testing.T) {
 
 		time.Sleep(10 * time.Millisecond)
 
-		allServices, err := ResolveAllWithKey[IStartable](c, "service")
+		ctx := WithContainer(t.Context(), c)
+		allServices, err := ResolveAllWithKey[IStartable](ctx, "service")
 		require.NoError(t, err)
 
 		for i, service := range allServices {

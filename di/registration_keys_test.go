@@ -18,9 +18,10 @@ func TestRegistrationKeys(t *testing.T) {
 			c := NewContainer()
 			RegisterSingletonWithKey[IService](c, "service1", NewService)
 
-			service1_1, err := ResolveWithKey[IService](c, "service1")
+			ctx := WithContainer(t.Context(), c)
+			service1_1, err := ResolveWithKey[IService](ctx, "service1")
 			require.NoError(t, err)
-			service1_2, err := ResolveWithKey[IService](c, "service1")
+			service1_2, err := ResolveWithKey[IService](ctx, "service1")
 			require.NoError(t, err)
 
 			require.Same(t, service1_1, service1_2)
@@ -33,9 +34,10 @@ func TestRegistrationKeys(t *testing.T) {
 			RegisterSingletonWithKey[IService](c, "service1", NewService)
 			RegisterSingletonWithKey[IService](c, "service2", NewService)
 
-			service1, err := ResolveWithKey[IService](c, "service1")
+			ctx := WithContainer(t.Context(), c)
+			service1, err := ResolveWithKey[IService](ctx, "service1")
 			require.NoError(t, err)
-			service2, err := ResolveWithKey[IService](c, "service2")
+			service2, err := ResolveWithKey[IService](ctx, "service2")
 			require.NoError(t, err)
 
 			require.NotSame(t, service1, service2)
@@ -53,9 +55,10 @@ func TestRegistrationKeys(t *testing.T) {
 
 			c = CreateChildContainer(c)
 
-			service1_1, err := ResolveWithKey[IService](c, "service1")
+			ctx := WithContainer(t.Context(), c)
+			service1_1, err := ResolveWithKey[IService](ctx, "service1")
 			require.NoError(t, err)
-			service1_2, err := ResolveWithKey[IService](c, "service1")
+			service1_2, err := ResolveWithKey[IService](ctx, "service1")
 			require.NoError(t, err)
 
 			require.Same(t, service1_1, service1_2)
@@ -70,9 +73,10 @@ func TestRegistrationKeys(t *testing.T) {
 
 			c = CreateChildContainer(c)
 
-			service1, err := ResolveWithKey[IService](c, "service1")
+			ctx := WithContainer(t.Context(), c)
+			service1, err := ResolveWithKey[IService](ctx, "service1")
 			require.NoError(t, err)
-			service2, err := ResolveWithKey[IService](c, "service2")
+			service2, err := ResolveWithKey[IService](ctx, "service2")
 			require.NoError(t, err)
 
 			require.NotSame(t, service1, service2)

@@ -15,68 +15,71 @@ func TestDispose(t *testing.T) {
 
 	ctx := context.Background()
 
-	t.Run("container should only dispose instances it resolved", func(t *testing.T) {
-		t.Parallel()
+		t.Run("container should only dispose instances it resolved", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
+			c := NewContainer()
 
-		shouldNotDisposeCount := int32(0)
-		RegisterSingleton[IService](c, NewService)
-		OnDispose(c, func(ctx context.Context, service IService) {
-			atomic.AddInt32(&shouldNotDisposeCount, 1)
-		})
-		RegisterSingleton[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			service.Dispose()
-		})
+			shouldNotDisposeCount := int32(0)
+			RegisterSingleton[IService](c, NewService)
+			OnDispose(c, func(ctx context.Context, service IService) {
+				atomic.AddInt32(&shouldNotDisposeCount, 1)
+			})
+			RegisterSingleton[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				service.Dispose()
+			})
 
-		service, err := Resolve[IDisposable](c)
-		require.NoError(t, err)
+			ctxContainer := WithContainer(t.Context(), c)
+			service, err := Resolve[IDisposable](ctxContainer)
+			require.NoError(t, err)
 
-		Dispose(ctx, c)
+			Dispose(ctx, c)
 
 		require.True(t, service.IsDisposed())
 		require.Equal(t, int32(0), shouldNotDisposeCount)
 	})
 
-	t.Run("should dispose slice resolved instances", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should dispose slice resolved instances", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
+			c := NewContainer()
 
-		RegisterSingleton[IDisposable](c, NewDisposableService)
-		RegisterSingleton[IDisposable](c, NewDisposableService)
-		RegisterSingleton[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			service.Dispose()
-		})
+			RegisterSingleton[IDisposable](c, NewDisposableService)
+			RegisterSingleton[IDisposable](c, NewDisposableService)
+			RegisterSingleton[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				service.Dispose()
+			})
 
-		allServices, err := ResolveAll[IDisposable](c)
-		require.NoError(t, err)
-		require.Len(t, allServices, 3)
+			ctxContainer := WithContainer(t.Context(), c)
+			allServices, err := ResolveAll[IDisposable](ctxContainer)
+			require.NoError(t, err)
+			require.Len(t, allServices, 3)
 
-		Dispose(ctx, c)
+			Dispose(ctx, c)
 
 		for i, service := range allServices {
 			require.True(t, service.IsDisposed(), "service %d is not disposed", i)
 		}
 	})
 
-	t.Run("should dispose key resolved instances", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should dispose key resolved instances", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
+			c := NewContainer()
 
-		RegisterSingletonWithKey[IDisposable](c, "s0", NewDisposableService)
-		RegisterSingletonWithKey[IDisposable](c, "s1", NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			service.Dispose()
-		})
+			RegisterSingletonWithKey[IDisposable](c, "s0", NewDisposableService)
+			RegisterSingletonWithKey[IDisposable](c, "s1", NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				service.Dispose()
+			})
 
-		s0, err := ResolveWithKey[IDisposable](c, "s0")
-		require.NoError(t, err)
-		s1, err := ResolveWithKey[IDisposable](c, "s1")
-		require.NoError(t, err)
+			ctxContainer := WithContainer(t.Context(), c)
+			s0, err := ResolveWithKey[IDisposable](ctxContainer, "s0")
+			require.NoError(t, err)
+			s1, err := ResolveWithKey[IDisposable](ctxContainer, "s1")
+			require.NoError(t, err)
 
 		Dispose(ctx, c)
 
@@ -101,7 +104,8 @@ func TestDispose(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				Resolve[IService](c)
+				ctxContainer := WithContainer(t.Context(), c)
+				Resolve[IService](ctxContainer)
 			}()
 		}
 
@@ -114,18 +118,19 @@ func TestDispose(t *testing.T) {
 		require.Equal(t, goroutines, resolveCount)
 	})
 
-	t.Run("should not allow resolve on disposed container", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should not allow resolve on disposed container", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
+			c := NewContainer()
 
-		RegisterSingleton[IService](c, NewService)
+			RegisterSingleton[IService](c, NewService)
 
-		Dispose(ctx, c)
+			Dispose(ctx, c)
 
-		_, err := Resolve[IService](c)
-		require.EqualError(t, err, "cannot resolve on a disposed container")
-	})
+			ctxContainer := WithContainer(t.Context(), c)
+			_, err := Resolve[IService](ctxContainer)
+			require.EqualError(t, err, "cannot resolve on a disposed container")
+		})
 
 	t.Run("should not allow register on disposed container", func(t *testing.T) {
 		t.Parallel()
@@ -176,60 +181,64 @@ func TestDispose(t *testing.T) {
 		})
 	})
 
-	t.Run("should not dispose root container instances from child", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should not dispose root container instances from child", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
-		RegisterSingleton[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			service.Dispose()
-		})
+			c := NewContainer()
+			RegisterSingleton[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				service.Dispose()
+			})
 
-		child := CreateChildContainer(c)
+			child := CreateChildContainer(c)
 
-		service, err := Resolve[IDisposable](child)
-		require.NoError(t, err)
+			ctxChild := WithContainer(t.Context(), child)
+			service, err := Resolve[IDisposable](ctxChild)
+			require.NoError(t, err)
 
-		Dispose(ctx, child)
+			Dispose(ctx, child)
 
 		require.False(t, service.IsDisposed())
 	})
 
-	t.Run("should dispose child container resolved instances", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should dispose child container resolved instances", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
-		RegisterScoped[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			service.Dispose()
-		})
+			c := NewContainer()
+			RegisterScoped[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				service.Dispose()
+			})
 
-		child := CreateChildContainer(c)
-		service, err := Resolve[IDisposable](child)
-		require.NoError(t, err)
+			child := CreateChildContainer(c)
+			ctxChild := WithContainer(t.Context(), child)
+			service, err := Resolve[IDisposable](ctxChild)
+			require.NoError(t, err)
 
-		Dispose(ctx, child)
+			Dispose(ctx, child)
 
 		require.True(t, service.IsDisposed())
 	})
 
-	t.Run("should dispose transient instances from root", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should dispose transient instances from root", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
-		RegisterTransient[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			service.Dispose()
-		})
+			c := NewContainer()
+			RegisterTransient[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				service.Dispose()
+			})
 
-		child := CreateChildContainer(c)
+			child := CreateChildContainer(c)
 
-		s1Root, err := Resolve[IDisposable](c)
-		require.NoError(t, err)
-		s2Root, err := Resolve[IDisposable](c)
-		require.NoError(t, err)
-		sChild, err := Resolve[IDisposable](child)
-		require.NoError(t, err)
+			ctxRoot := WithContainer(t.Context(), c)
+			s1Root, err := Resolve[IDisposable](ctxRoot)
+			require.NoError(t, err)
+			s2Root, err := Resolve[IDisposable](ctxRoot)
+			require.NoError(t, err)
+			ctxChild := WithContainer(t.Context(), child)
+			sChild, err := Resolve[IDisposable](ctxChild)
+			require.NoError(t, err)
 
 		Dispose(ctx, c)
 
@@ -238,23 +247,25 @@ func TestDispose(t *testing.T) {
 		require.False(t, sChild.IsDisposed())
 	})
 
-	t.Run("should dispose transient instances from child", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should dispose transient instances from child", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
-		RegisterTransient[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			service.Dispose()
-		})
+			c := NewContainer()
+			RegisterTransient[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				service.Dispose()
+			})
 
-		child := CreateChildContainer(c)
+			child := CreateChildContainer(c)
 
-		sRoot, err := Resolve[IDisposable](c)
-		require.NoError(t, err)
-		s1Child, err := Resolve[IDisposable](child)
-		require.NoError(t, err)
-		s2Child, err := Resolve[IDisposable](child)
-		require.NoError(t, err)
+			ctxRoot := WithContainer(t.Context(), c)
+			sRoot, err := Resolve[IDisposable](ctxRoot)
+			require.NoError(t, err)
+			ctxChild := WithContainer(t.Context(), child)
+			s1Child, err := Resolve[IDisposable](ctxChild)
+			require.NoError(t, err)
+			s2Child, err := Resolve[IDisposable](ctxChild)
+			require.NoError(t, err)
 
 		Dispose(ctx, child)
 
@@ -263,18 +274,19 @@ func TestDispose(t *testing.T) {
 		require.True(t, s2Child.IsDisposed())
 	})
 
-	t.Run("should dispose all before timeout", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should dispose all before timeout", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
-		RegisterSingleton[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			time.Sleep(50 * time.Millisecond)
-			service.Dispose()
-		})
+			c := NewContainer()
+			RegisterSingleton[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				time.Sleep(50 * time.Millisecond)
+				service.Dispose()
+			})
 
-		service, err := Resolve[IDisposable](c)
-		require.NoError(t, err)
+			ctxContainer := WithContainer(t.Context(), c)
+			service, err := Resolve[IDisposable](ctxContainer)
+			require.NoError(t, err)
 
 		disposeCtx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 		defer cancel()
@@ -284,18 +296,19 @@ func TestDispose(t *testing.T) {
 		require.Equal(t, DisposeResultDone, result)
 	})
 
-	t.Run("should abandon too long dispose calls after timeout", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should abandon too long dispose calls after timeout", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
-		RegisterSingleton[IDisposable](c, NewDisposableService)
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			time.Sleep(5000 * time.Millisecond)
-			service.Dispose()
-		})
+			c := NewContainer()
+			RegisterSingleton[IDisposable](c, NewDisposableService)
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				time.Sleep(5000 * time.Millisecond)
+				service.Dispose()
+			})
 
-		service, err := Resolve[IDisposable](c)
-		require.NoError(t, err)
+			ctxContainer := WithContainer(t.Context(), c)
+			service, err := Resolve[IDisposable](ctxContainer)
+			require.NoError(t, err)
 
 		disposeCtx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
 		defer cancel()
@@ -305,22 +318,23 @@ func TestDispose(t *testing.T) {
 		require.Equal(t, DisposeResultCtxDone, result)
 	})
 
-	t.Run("should not dispose multiple times", func(t *testing.T) {
-		t.Parallel()
+		t.Run("should not dispose multiple times", func(t *testing.T) {
+			t.Parallel()
 
-		c := NewContainer()
+			c := NewContainer()
 
-		RegisterSingleton[IDisposable](c, NewDisposableService)
+			RegisterSingleton[IDisposable](c, NewDisposableService)
 
-		disposeCounts := atomic.Int32{}
-		OnDispose(c, func(ctx context.Context, service IDisposable) {
-			disposeCounts.Add(1)
+			disposeCounts := atomic.Int32{}
+			OnDispose(c, func(ctx context.Context, service IDisposable) {
+				disposeCounts.Add(1)
 
-			service.Dispose()
-		})
+				service.Dispose()
+			})
 
-		service, err := Resolve[IDisposable](c)
-		require.NoError(t, err)
+			ctxContainer := WithContainer(t.Context(), c)
+			service, err := Resolve[IDisposable](ctxContainer)
+			require.NoError(t, err)
 
 		const goroutines = 100
 		var wg sync.WaitGroup

@@ -1,6 +1,9 @@
 package di
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 func BenchmarkNormalInstantiation(b *testing.B) {
 	for b.Loop() {
@@ -29,7 +32,8 @@ func BenchmarkDi(b *testing.B) {
 	RegisterTransient[*SubHandlerService](c, NewSubHandlerService)
 
 	for b.Loop() {
-		Resolve[*Handler](c)
+		ctx := WithContainer(context.Background(), c)
+		Resolve[*Handler](ctx)
 	}
 }
 

@@ -41,7 +41,8 @@ func TestRegisterTransient(t *testing.T) {
 
 				container := NewContainer()
 				RegisterTransient[IService](container, tt.constructor)
-				service, err := Resolve[IService](container)
+				ctx := WithContainer(t.Context(), container)
+				service, err := Resolve[IService](ctx)
 				require.NoError(t, err)
 
 				value := service.GetValue()
@@ -97,7 +98,8 @@ func TestRegisterTransient(t *testing.T) {
 					wg.Add(1)
 					go func() {
 						defer wg.Done()
-						instance, err := Resolve[IService](c)
+						ctx := WithContainer(t.Context(), c)
+						instance, err := Resolve[IService](ctx)
 						require.NoError(t, err, "resolve failed")
 
 						results <- instance
@@ -132,7 +134,8 @@ func TestRegisterTransient(t *testing.T) {
 		RegisterTransient[IService](c, NewService)
 		RegisterTransient[IService](c, NewOtherService)
 
-		service, err := Resolve[IService](c)
+		ctx := WithContainer(t.Context(), c)
+		service, err := Resolve[IService](ctx)
 		require.NoError(t, err)
 
 		value := service.GetValue()
@@ -211,7 +214,8 @@ func TestRegisterTransient(t *testing.T) {
 		c := NewContainer()
 		RegisterTransient[IService](c, NewServiceError)
 
-		_, err := Resolve[IService](c)
+		ctx := WithContainer(t.Context(), c)
+		_, err := Resolve[IService](ctx)
 
 		require.ErrorIs(t, err, customError)
 	})
@@ -223,7 +227,8 @@ func TestRegisterTransient(t *testing.T) {
 		RegisterTransient[IServiceThree](c, NewServiceThree)
 		RegisterTransient[IServiceFive](c, NewServiceFive)
 
-		service, err := Resolve[IServiceFive](c)
+		ctx := WithContainer(t.Context(), c)
+		service, err := Resolve[IServiceFive](ctx)
 
 		require.NoError(t, err)
 		require.Equal(t, 5, service.GetValueFive())
@@ -232,15 +237,16 @@ func TestRegisterTransient(t *testing.T) {
 	t.Run("with slice resolution", func(t *testing.T) {
 		t.Parallel()
 
-		t.Run("should resolve the correct type", func(t *testing.T) {
-			t.Parallel()
+			t.Run("should resolve the correct type", func(t *testing.T) {
+				t.Parallel()
 
-			c := NewContainer()
-			RegisterTransient[IService](c, NewService)
-			RegisterTransient[IService](c, NewServiceUnsafe)
-			RegisterTransient[IService](c, NewOtherService)
-			services, err := ResolveAll[IService](c)
-			require.NoError(t, err)
+				c := NewContainer()
+				RegisterTransient[IService](c, NewService)
+				RegisterTransient[IService](c, NewServiceUnsafe)
+				RegisterTransient[IService](c, NewOtherService)
+				ctx := WithContainer(t.Context(), c)
+				services, err := ResolveAll[IService](ctx)
+				require.NoError(t, err)
 
 			value := 0
 			for _, service := range services {
@@ -287,7 +293,8 @@ func TestRegisterTransient(t *testing.T) {
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
-					instance, err := ResolveAll[IService](c)
+					ctx := WithContainer(t.Context(), c)
+					instance, err := ResolveAll[IService](ctx)
 					require.NoError(t, err, "resolve failed")
 
 					results <- instance
@@ -323,7 +330,8 @@ func TestRegisterTransient(t *testing.T) {
 			RegisterTransient[IService](c, NewOtherService)
 			RegisterTransient[MultiServiceInjection](c, NewMultiServiceInjection)
 
-			multiService, err := Resolve[MultiServiceInjection](c)
+			ctx := WithContainer(t.Context(), c)
+			multiService, err := Resolve[MultiServiceInjection](ctx)
 			require.NoError(t, err)
 
 			values := multiService.GetMultiValue()
@@ -337,7 +345,8 @@ func TestRegisterTransient(t *testing.T) {
 			RegisterTransient[IService](c, NewService)
 			RegisterTransient[IService](c, NewServiceError)
 
-			_, err := ResolveAll[IService](c)
+			ctx := WithContainer(t.Context(), c)
+			_, err := ResolveAll[IService](ctx)
 
 			require.ErrorIs(t, err, customError)
 		})
@@ -350,7 +359,8 @@ func TestRegisterTransient(t *testing.T) {
 		RegisterTransient[IService](c, NewSeeminglyHarmlessService)
 		RegisterTransient[CircularDependency](c, NewCircularDependency)
 
-		_, err := Resolve[IService](c)
+		ctx := WithContainer(t.Context(), c)
+		_, err := Resolve[IService](ctx)
 		require.EqualError(t, err, "circular dependency detected: di.IService -> di.CircularDependency -> di.IService")
 	})
 }

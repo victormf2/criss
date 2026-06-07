@@ -81,13 +81,14 @@ func main() {
 	// First create a Container.
 	c := di.NewContainer()
 
-  // You can register the services in any order.
+   // You can register the services in any order.
 	di.RegisterSingleton[IService](c, NewService)
 	di.RegisterSingleton[IRepository](c, NewRepository)
 
 	// Resolving the service automativally instantiate its dependencies,
 	// a IRepository in this example.
-	service, err := di.Resolve[IService](c)
+	ctx := di.WithContainer(context.Background(), c)
+	service, err := di.Resolve[IService](ctx)
 	if err != nil {
 		panic(fmt.Sprintf("failed to resolve service: %v", err))
 	}
@@ -121,8 +122,9 @@ func main() {
 
 	di.RegisterTransient[IService](c, NewService)
 
-	instance1, _ := di.Resolve[IService](c)
-	instance2, _ := di.Resolve[IService](c)
+	ctx := di.WithContainer(context.Background(), c)
+	instance1, _ := di.Resolve[IService](ctx)
+	instance2, _ := di.Resolve[IService](ctx)
 
 	fmt.Println(instance1 == instance2) // false
 }

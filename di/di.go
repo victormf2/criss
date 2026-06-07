@@ -382,6 +382,9 @@ func FromContext(ctx context.Context) (*Container, error) {
 
 // Calls the constructor registered for the type T.
 //
+// The [ctx] parameter must be created using [WithContainer] to provide the container
+// that should be used for resolution.
+//
 // If T was registered as Singleton, then the instance will be retrieved
 // from the root Container cache.
 //
@@ -418,6 +421,8 @@ func Resolve[T any](ctx context.Context) (T, error) {
 // different keys. This is useful for strategy pattern implementations.
 //
 // Works the same as [Resolve] but use a key and a type for resolution.
+// The [ctx] parameter must be created using [WithContainer] to provide the container
+// that should be used for resolution.
 func ResolveWithKey[T any](ctx context.Context, key string) (T, error) {
 	var zero T
 	c, err := FromContext(ctx)
@@ -438,7 +443,8 @@ func ResolveWithKey[T any](ctx context.Context, key string) (T, error) {
 
 // Resolves all instances of [T].
 //
-// See [Resolve].
+// See [Resolve]. The [ctx] parameter must be created using [WithContainer] to provide the container
+// that should be used for resolution.
 func ResolveAll[T any](ctx context.Context) ([]T, error) {
 	c, err := FromContext(ctx)
 	if err != nil {
@@ -458,7 +464,8 @@ func ResolveAll[T any](ctx context.Context) ([]T, error) {
 
 // Resolves all instances of [T] registered with key.
 //
-// See [ResolveWithKey].
+// See [ResolveWithKey]. The [ctx] parameter must be created using [WithContainer] to provide the container
+// that should be used for resolution.
 func ResolveAllWithKey[T any](ctx context.Context, key string) ([]T, error) {
 	c, err := FromContext(ctx)
 	if err != nil {
