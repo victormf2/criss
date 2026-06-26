@@ -1,6 +1,7 @@
 package expect
 
 import (
+	s "github.com/victormf2/criss/schema"
 	"github.com/victormf2/criss/test/internal/expect/matchers"
 )
 
@@ -38,6 +39,10 @@ func Map() MapMatcher {
 
 func Matching(expected any) GeneralMatcher {
 	return matchers.NewGeneralMatcher(expected)
+}
+
+func Schema(schema s.ISchema) SchemaMatcher {
+	return matchers.NewSchemaMatcher(schema)
 }
 
 func Slice() SliceMatcher {

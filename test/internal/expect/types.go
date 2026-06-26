@@ -116,3 +116,7 @@ type UintMatcher interface {
 	GreaterThan(value uint64) UintMatcher
 	GreaterThanOrEqualTo(value uint64) UintMatcher
 }
+
+type SchemaMatcher interface {
+	Matcher
+}

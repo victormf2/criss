@@ -19,3 +19,4 @@ type SliceMatcher = expect.SliceMatcher
 type StringMatcher = expect.StringMatcher
 type StructMatcher = expect.StructMatcher
 type UintMatcher = expect.UintMatcher
+type SchemaMatcher = expect.SchemaMatcher
