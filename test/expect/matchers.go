@@ -1,62 +1,49 @@
 package expect
 
 import (
-	s "github.com/victormf2/criss/schema"
-	"github.com/victormf2/criss/test/internal/expect/matchers"
+	"github.com/victormf2/criss/test/matchers"
 )
 
-func Any() AnyMatcher {
+func Any() matchers.AnyMatcher {
 	return matchers.NewAnyMatcher()
 }
 
-func AnyOf[T any]() AnyOfMatcher[T] {
+func AnyOf[T any]() matchers.AnyOfMatcher[T] {
 	return matchers.NewAnyOfMatcher[T]()
 }
 
-func Bool() BoolMatcher {
+func Bool() matchers.BoolMatcher {
 	return matchers.NewBoolMatcher()
 }
 
-func Call() CallMatcher {
-	return matchers.NewCallMatcher()
+func DeepEqual(expected any) matchers.DeepEqualMatcher {
+	return matchers.NewDeepEqualMatcher(expected)
 }
 
-func Equal(expected any) EqualMatcher {
-	return matchers.NewEqualMatcher(expected)
-}
-
-func Float() FloatMatcher {
+func Float() matchers.FloatMatcher {
 	return matchers.NewFloatMatcher()
 }
 
-func Int() IntMatcher {
+func Int() matchers.IntMatcher {
 	return matchers.NewIntMatcher()
 }
 
-func Map() MapMatcher {
+func Map() matchers.MapMatcher {
 	return matchers.NewMapMatcher()
 }
 
-func Matching(expected any) GeneralMatcher {
-	return matchers.NewGeneralMatcher(expected)
-}
-
-func Schema(schema s.ISchema) SchemaMatcher {
-	return matchers.NewSchemaMatcher(schema)
-}
-
-func Slice() SliceMatcher {
+func Slice() matchers.SliceMatcher {
 	return matchers.NewSliceMatcher()
 }
 
-func String() StringMatcher {
+func String() matchers.StringMatcher {
 	return matchers.NewStringMatcher()
 }
 
-func Struct() StructMatcher {
+func Struct() matchers.StructMatcher {
 	return matchers.NewStructMatcher()
 }
 
-func Uint() UintMatcher {
+func Uint() matchers.UintMatcher {
 	return matchers.NewUintMatcher()
 }

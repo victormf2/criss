@@ -26,12 +26,12 @@ func TestOrder(t *testing.T) {
 		},
 	}
 
-	expect.It(order).ToMatch(t, OrderMatcher{
+	expect.It(order).ToEqual(t, OrderMatcher{
 		Id: 12,
 		Customer: CustomerMatcher{
 			Id: expect.Int().GreaterThan(70),
 		},
-		Items: expect.Matching(
+		Items: expect.DeepEqual(
 			[]ItemMatcher{
 				{
 					Quantity: 90,

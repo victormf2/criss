@@ -1,0 +1,70 @@
+package {{.PackageName}}
+
+import (
+	"github.com/victormf2/criss/test/gunit"
+	"github.com/victormf2/criss/test/mock"
+{{- range .Imports}}
+	{{.}}
+{{- end}}
+)
+
+{{- range .Interfaces}}
+
+type Mock{{.Name}} struct {
+{{- range .Methods}}
+	Mock{{.Name}} mock.MockFunction
+{{- end}}
+}
+
+func NewMock{{.Name}}() *Mock{{.Name}} {
+	return &Mock{{.Name}}{
+	{{- range .Methods}}
+		Mock{{.Name}}: mock.NewMockFunction("{{.Name}}", func({{range $i, $item := .Parameters}}{{if $i}}, {{end}}_ {{$item.Type.Name}}{{end}})
+		{{- if .ReturnTypes -}}
+		{{- if eq (len .ReturnTypes) 1 -}}
+		{{- " "}}{{- (index .ReturnTypes 0).Name -}}
+		{{- else -}}
+		{{- " "}}({{range $i, $item := .ReturnTypes}}{{if $i}}, {{end}}{{$item.Name}}{{end}})
+		{{- end -}}
+		{{- end }} {
+			{{- if .ReturnTypes -}}
+			{{- range $i, $item := .ReturnTypes}}
+			var zero{{$i}} {{$item.Name}}
+			{{- end }}
+			return {{range $i, $item := .ReturnTypes}}{{if $i}}, {{end}}zero{{$i}}{{end}}
+			{{- end }}
+		}),
+	{{- end}}
+	}
+}
+
+{{- $interface := . -}}
+{{- range .Methods}}
+
+func (_M *Mock{{$interface.Name}}) {{.Name}}({{range $i, $item := .Parameters}}{{if $i}}, {{end}}{{$item.Name}} {{$item.Type.Name}}{{end}})
+	{{- if .ReturnTypes -}}
+	{{- if eq (len .ReturnTypes) 1 -}}
+	{{- " "}}{{- (index .ReturnTypes 0).Name -}}
+	{{- else -}}
+	{{- " "}}({{range $i, $item := .ReturnTypes}}{{if $i}}, {{end}}{{$item.Name}}{{end}})
+	{{- end -}}
+	{{- end }} {
+	{{- if .ReturnTypes }}
+	_R := _M.Mock{{.Name}}.Call({{range $i, $item := .Parameters}}{{if $i}}, {{end}}{{.Name}}{{end}})
+	return {{range $i, $item := .ReturnTypes}}{{if $i}},
+		{{end}}gunit.As[{{.Name}}](_R[{{$i}}]){{end}}
+	{{- else }}
+	_M.Mock{{.Name}}.Call({{range $i, $item := .Parameters}}{{if $i}}, {{end}}{{.Name}}{{end}})
+	{{- end }}
+}
+{{- end}}
+
+func (_M *Mock{{.Name}}) SpyOn(v {{.Type.Name}}) {
+	{{- range .Methods}}
+	_M.Mock{{.Name}}.Default(v.{{.Name}})
+	{{- end}}
+}
+
+var _ {{.Type.Name}} = &Mock{{.Name}}{}
+
+{{end}}

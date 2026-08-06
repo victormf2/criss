@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 
-	"github.com/victormf2/criss/test/gunit"
 	tomain "github.com/victormf2/criss/test/internal/example/domain"
 	"github.com/victormf2/criss/test/mock"
 )
@@ -41,18 +40,17 @@ func (_M *MockRepository) A(n []string, o [2]string, p map[string]int, q func(a 
 
 func (_M *MockRepository) GetUser(ctx context.Context, userId string) (*tomain.User, error) {
 	_R := _M.MockGetUser.Call(ctx, userId)
-	return gunit.As[*tomain.User](_R[0]),
-		gunit.As[error](_R[1])
+	return _R[0].(*tomain.User), _R[1].(error)
 }
 
 func (_M *MockRepository) SaveUser(ctx context.Context, user *tomain.User) error {
 	_R := _M.MockSaveUser.Call(ctx, user)
-	return gunit.As[error](_R[0])
+	return _R[0].(error)
 }
 
 func (_M *MockRepository) SomethingReturnsInt() int {
 	_R := _M.MockSomethingReturnsInt.Call()
-	return gunit.As[int](_R[0])
+	return _R[0].(int)
 }
 
 func (_M *MockRepository) SpyOn(v Repository) {

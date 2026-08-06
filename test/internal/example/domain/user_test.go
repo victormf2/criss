@@ -13,7 +13,7 @@ func TestUser(t *testing.T) {
 		Name: "criss",
 	}
 
-	expect.It(user).ToMatch(t, UserMatcher{
+	expect.It(user).ToEqual(t, UserMatcher{
 		Id:   expect.String().WithLength(3),
 		Name: "criss",
 	})
